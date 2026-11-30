@@ -10,7 +10,7 @@ const docentePeriodosCollection = collection(db, 'docente_periodos');
 const empty = (periodo = '2026-2') => ({
   periodo_profesores: periodo,
   profesores: { total: 0, por_escuela: {}, por_tipo_vinculacion: {}, por_dedicacion: {}, por_cargo: {}, por_nivel: {} },
-  factores: { pregrado: 0, posgrado: 0, categoria: 0, tiempo_parcial: 0, hora_catedra: 0, productividad_academica: 0, premios: 0, patentes: 0, extension_destacada: 0, docencia_destacada: 0 },
+  factores: { pregrado: 0, posgrado: 0, categoria: 0, tiempo_parcial: 0, hora_catedra: 0, productividad_academica: 0, direccion_academico_administrativas: 0, premios: 0, patentes: 0, extension_destacada: 0, docencia_destacada: 0 },
   eventos: { total: 0, por_anio: {}, por_clase: {}, por_anio_y_clase: {} },
   actualizado_en: new Date().toISOString()
 });
@@ -25,6 +25,7 @@ export const resumirCredenciales = (data) => {
   result.factores.tiempo_parcial = data.experiencia_calificada?.tiempo_parcial?.length || 0;
   result.factores.hora_catedra = data.experiencia_calificada?.hora_catedra?.length || 0;
   result.factores.productividad_academica = data.productividad_academica?.length || 0;
+  result.factores.direccion_academico_administrativas = data.direccion_academico_administrativas?.length || 0;
   result.factores.premios = (data.premios_y_patentes || []).filter(x => x.tipo === 'PREMIO').length;
   result.factores.patentes = (data.premios_y_patentes || []).filter(x => x.tipo === 'PATENTE').length;
   result.factores.extension_destacada = data.extension_destacada?.length || 0;

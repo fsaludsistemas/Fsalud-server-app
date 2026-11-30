@@ -218,6 +218,58 @@ class PuntajeService {
     return { registros, acumulado };
   }
 
+  /**
+   * DIRECCIÓN ACADÉMICO-ADMINISTRATIVA
+   * Los puntos se calculan proporcionalmente a los meses del periodo.
+   */
+  static calcularMesesCumplidos(fechaInicio, fechaFin) {
+    // Las fechas del formulario son fechas calendario (no instantes horarios).
+    // Usar UTC evita que la zona horaria convierta, por ejemplo, el 01 de octubre
+    // en el 30 de septiembre y altere el número de meses.
+    const inicio = new Date(fechaInicio);
+    const fin = new Date(fechaFin);
+    if (Number.isNaN(inicio.getTime()) || Number.isNaN(fin.getTime()) || fin < inicio) return 0;
+
+    let meses = (fin.getUTCFullYear() - inicio.getUTCFullYear()) * 12;
+    meses += fin.getUTCMonth() - inicio.getUTCMonth();
+    if (fin.getUTCDate() >= inicio.getUTCDate()) meses += 1;
+    return Math.max(0, meses);
+  }
+
+  static getPuntosDireccion(cargo = '') {
+    const texto = String(cargo).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    const reglas = [
+      { puntos: 11, cargos: ['RECTOR'] },
+      { puntos: 9, cargos: ['VICERRECTOR', 'SECRETARIO GENERAL', 'DIRECTOR ADMINISTRATIVO GENERAL'] },
+      { puntos: 6, cargos: ['DECANO', 'DIRECTOR DE DIVISION', 'JEFE DE DIVISION', 'JEFE DE OFICINA', 'DIRECTOR DE INVESTIGACION', 'DIRECTOR DE EXTENSION', 'DIRECTOR DE PROGRAMA CURRICULAR'] },
+      { puntos: 4, cargos: ['VICEDECANO', 'DIRECTOR ADMINISTRATIVO DE SEDE', 'DIRECTOR ADMINISTRATIVO DE SECCIONAL'] },
+      { puntos: 2, cargos: ['DIRECTOR DE DEPARTAMENTO', 'DIRECTOR DE ESCUELA', 'DIRECTOR DE INSTITUTO', 'DIRECTOR DE CENTRO'] }
+    ];
+    const contieneCargo = (nombre) =>
+      texto === nombre || texto.startsWith(`${nombre} `) ||
+      texto.endsWith(` ${nombre}`) || texto.includes(` ${nombre} `);
+    return reglas.find((regla) => regla.cargos.some(contieneCargo))?.puntos || 0;
+  }
+
+  static calcularDireccionAcademicoAdministrativas(registros = []) {
+    let acumulado = 0;
+    const calculados = registros.map((registro) => {
+      const puntosAnio = this.getPuntosDireccion(registro.cargo);
+      const mesesCumplidos = this.calcularMesesCumplidos(registro.fecha_inicio, registro.fecha_fin);
+      const puntos = puntosAnio * (mesesCumplidos / 12);
+      acumulado += puntos;
+      return {
+        ...registro,
+        puntos_anio: puntosAnio,
+        meses_cumplidos: mesesCumplidos,
+        puntos: Number(puntos.toFixed(2)),
+        acumulado: Number(acumulado.toFixed(2)),
+        total_con_tope: Number(acumulado.toFixed(2))
+      };
+    });
+    return { registros: calculados, acumulado };
+  }
+
   static calcularPuntajesPorEvento(credenciales) {
     const eventos = [...(credenciales.eventos_credenciales || [])]
       .sort((a, b) => a.numero_evento - b.numero_evento);
@@ -225,7 +277,8 @@ class PuntajeService {
       titulos_universitarios: 0,
       categoria: 0,
       experiencia_calificada: 0,
-      productividad_academica: 0
+      productividad_academica: 0,
+      direccion_academico_administrativas: 0
     };
     const suma = (items, numeroEvento, obtenerPuntos) => items
       .filter((item) => (item.evento_no ?? item.inclusion_no) === numeroEvento)
@@ -263,6 +316,11 @@ class PuntajeService {
           credenciales.extension_destacada || [],
           numeroEvento,
           (item) => item.puntos_evento
+        ),
+        direccion_academico_administrativas: suma(
+          credenciales.direccion_academico_administrativas || [],
+          numeroEvento,
+          (item) => item.puntos
         )
       };
 
@@ -352,6 +410,11 @@ class PuntajeService {
     const productividadCalc = this.calcularProductividad(credenciales.productividad_academica || []);
     credenciales.productividad_academica = productividadCalc.registros;
 
+    const direccionCalc = this.calcularDireccionAcademicoAdministrativas(
+      credenciales.direccion_academico_administrativas || []
+    );
+    credenciales.direccion_academico_administrativas = direccionCalc.registros;
+
     const premiosCalc = this.calcularPremiosPatentes(credenciales.premios_y_patentes || []);
     credenciales.premios_y_patentes = premiosCalc.registros;
 
@@ -373,12 +436,14 @@ class PuntajeService {
       categoriaCalc.total +
       experienciaCalc.acumulado +
       horaCatedraCalc.acumulado +
+      direccionCalc.acumulado +
       productividadTotal;
 
     credenciales.resumen_puntos = {
       titulos_universitarios: Number((pregradoCalc.acumulado + posgradoCalc.acumulado).toFixed(2)),
       categoria: Number(categoriaCalc.total.toFixed(2)),
       experiencia_calificada: Number((experienciaCalc.acumulado + horaCatedraCalc.acumulado).toFixed(2)),
+      direccion_academico_administrativas: Number(direccionCalc.acumulado.toFixed(2)),
       productividad_academica: Number(productividadTotal.toFixed(2)),
       total_acumulado: Number(totalAcumulado.toFixed(2)),
       puntos_totales: Number(totalAcumulado.toFixed(2)),
