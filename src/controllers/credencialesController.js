@@ -127,6 +127,10 @@ const addEventNumberToFactors = (payload, eventNumber) => ({
     ...item,
     inclusion_no: eventNumber
   })),
+  direccion_academico_administrativas: payload.direccion_academico_administrativas.map((item) => ({
+    ...item,
+    evento_no: eventNumber
+  })),
   premios_y_patentes: payload.premios_y_patentes.map((item) => ({
     ...item,
     evento_no: eventNumber
@@ -162,6 +166,7 @@ const validateEventReferences = (data) => {
     ...(data.experiencia_calificada?.tiempo_parcial || []).map((item) => item.inclusion_no),
     ...(data.experiencia_calificada?.hora_catedra || []).map((item) => item.evento_no),
     ...(data.productividad_academica || []).map((item) => item.inclusion_no),
+    ...(data.direccion_academico_administrativas || []).map((item) => item.evento_no),
     ...(data.premios_y_patentes || []).map((item) => item.evento_no),
     ...(data.docencia_destacada || []).map((item) => item.evento_no),
     ...(data.extension_destacada || []).map((item) => item.evento_no)
@@ -176,6 +181,39 @@ const validateEventReferences = (data) => {
     );
     error.statusCode = 400;
     throw error;
+  }
+
+  const direcciones = [...(data.direccion_academico_administrativas || [])]
+    .map((registro) => ({
+      ...registro,
+      inicio: new Date(registro.fecha_inicio),
+      fin: new Date(registro.fecha_fin)
+    }))
+    .sort((a, b) => a.inicio - b.inicio);
+
+  let ultimoFin;
+  for (const actual of direcciones) {
+    if (
+      Number.isNaN(actual.inicio.getTime()) ||
+      Number.isNaN(actual.fin.getTime()) ||
+      actual.fin < actual.inicio
+    ) {
+      const error = new Error(
+        'Las fechas de dirección académico-administrativa no son válidas'
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (ultimoFin && actual.inicio <= ultimoFin) {
+      const error = new Error(
+        'No puede haber dos cargos de dirección académico-administrativa durante el mismo periodo'
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (!ultimoFin || actual.fin > ultimoFin) ultimoFin = actual.fin;
   }
 };
 
@@ -336,6 +374,10 @@ export const createEventoCredencialController = async (req, res) => {
         productividad_academica: [
           ...(currentData.productividad_academica || []),
           ...factores.productividad_academica
+        ],
+        direccion_academico_administrativas: [
+          ...(currentData.direccion_academico_administrativas || []),
+          ...factores.direccion_academico_administrativas
         ],
         premios_y_patentes: [
           ...(currentData.premios_y_patentes || []),

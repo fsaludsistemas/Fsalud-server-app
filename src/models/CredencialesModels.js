@@ -9,7 +9,8 @@ const FactoresPuntajeSchema = z.object({
   titulos_universitarios: FactorEventoPuntajeSchema,
   categoria: FactorEventoPuntajeSchema,
   experiencia_calificada: FactorEventoPuntajeSchema,
-  productividad_academica: FactorEventoPuntajeSchema
+  productividad_academica: FactorEventoPuntajeSchema,
+  direccion_academico_administrativas: FactorEventoPuntajeSchema
 });
 
 const SoporteEventoSchema = z.object({
@@ -36,6 +37,7 @@ const ResumenPuntosSchema = z.object({
   categoria: z.number(),
   experiencia_calificada: z.number(),
   productividad_academica: z.number(),
+  direccion_academico_administrativas: z.number(),
   total_acumulado: z.number().nonnegative(),
   puntos_totales: z.number().nonnegative().optional(),
   fecha_ultima_actualizacion: z.string()
@@ -53,6 +55,23 @@ const TituloPregradoSchema = z.object({
   puntos: z.number().optional(),
   acumulado: z.number().optional(),
   url_soporte: z.string().optional(),
+});
+
+const DireccionAcademicoAdministrativasSchema = z.object({
+  id: z.string(),
+  evento_no: z.number().int().positive(),
+  fecha_inicio: z.string(),
+  fecha_fin: z.string(),
+  cargo: z.string(),
+  dedicacion: z.enum(['TC', 'MT', 'HC', 'T.C.', 'M.T.', 'H.C.']).or(z.string()),
+  institucion_lugar: z.string(),
+  concepto: z.string(),
+  puntos_anio: z.number().nonnegative().optional(),
+  meses_cumplidos: z.number().int().nonnegative().optional(),
+  puntos: z.number().nonnegative().optional(),
+  acumulado: z.number().optional(),
+  total_con_tope: z.number().optional(),
+  url_soporte: z.string().optional()
 });
 
 const TituloPosgradoSchema = z.object({
@@ -210,6 +229,7 @@ const CrearEventoCredencialSchema = z.object({
   productividad_academica: z.array(
     ProductividadAcademicaSchema.omit({ inclusion_no: true })
   ).default([]),
+  direccion_academico_administrativas: z.array(DireccionAcademicoAdministrativasSchema.omit({ evento_no: true })).default([]),
   premios_y_patentes: z.array(
     PremioPatenteEventoSchema
   ).default([]),
@@ -233,6 +253,7 @@ const CredencialesSchema = z.object({
     hora_catedra: []
   }),
   productividad_academica: z.array(ProductividadAcademicaSchema).default([]),
+  direccion_academico_administrativas: z.array(DireccionAcademicoAdministrativasSchema).default([]),
   premios_y_patentes: z.array(PremioPatenteSchema).default([]),
   docencia_destacada: z.array(DocenciaDestacadaSchema).default([]),
   extension_destacada: z.array(ExtensionDestacadaSchema).default([])
@@ -251,6 +272,7 @@ const UpdateCredencialesSchema = z.object({
     hora_catedra: z.array(ExperienciaHoraCatedraSchema).optional()
   }).optional(),
   productividad_academica: z.array(ProductividadAcademicaSchema).optional(),
+  direccion_academico_administrativas: z.array(DireccionAcademicoAdministrativasSchema).optional(),
   premios_y_patentes: z.array(PremioPatenteSchema).optional(),
   docencia_destacada: z.array(DocenciaDestacadaSchema).optional(),
   extension_destacada: z.array(ExtensionDestacadaSchema).optional()
@@ -283,6 +305,7 @@ export {
   ExperienciaTiempoParcialSchema,
   ExperienciaHoraCatedraSchema,
   ProductividadAcademicaSchema,
+  DireccionAcademicoAdministrativasSchema,
   PremioPatenteSchema,
   DocenciaDestacadaSchema,
   ExtensionDestacadaSchema

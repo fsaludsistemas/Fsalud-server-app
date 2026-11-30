@@ -19,6 +19,7 @@ const EstadisticasDashboardSchema = z.object({
     tiempo_parcial: z.number().int().nonnegative(),
     hora_catedra: z.number().int().nonnegative(),
     productividad_academica: z.number().int().nonnegative(),
+    direccion_academico_administrativas: z.number().int().nonnegative(),
     premios: z.number().int().nonnegative(),
     patentes: z.number().int().nonnegative(),
     extension_destacada: z.number().int().nonnegative(),
