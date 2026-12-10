@@ -150,7 +150,7 @@ async function syncProfesores() {
 
       // 6. Guardar en Base de Datos (Firestore)
       if (profesorValidado.numero_identificacion) {
-        const profesorRef = doc(db, 'profesores', profesorValidado.numero_identificacion);
+        const profesorRef = doc(collection(db, 'profesores'), profesorValidado.numero_identificacion);
         
         // Verificar si ya existe para no sobreescribir
         const profesorSnap = await getDoc(profesorRef);

@@ -6,10 +6,11 @@ import {
   getPeriodosController,
   updatePeriodoController
 } from '../controllers/periodosController.js';
+import { requireRoles } from '../Middlewares/requireRoles.js';
 
 const router = Router();
 
-router.post('/', createPeriodosController);
+router.post('/', requireRoles('SISTEMAS'), createPeriodosController);
 router.get('/', getPeriodosController);
 router.get('/:id', getPeriodoByIdController);
 router.put('/:id', updatePeriodoController);
