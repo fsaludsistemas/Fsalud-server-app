@@ -98,15 +98,20 @@ siguen requiriendo exactamente el mismo encabezado; no cambia el contrato para
 el frontend. Las operaciones REST se centralizan en
 `src/config/firestoreRest.js`.
 
-Los scripts de sincronización no reciben una solicitud HTTP, así que necesitan
-un token válido en la variable de entorno `FIREBASE_ID_TOKEN` antes de
-ejecutarse. Ese token debe pertenecer a un usuario autenticado y autorizado en
-Firestore. Ejemplo:
+`syncSheets.js` no recibe una solicitud HTTP, así que necesita un token válido
+en la variable de entorno `FIREBASE_ID_TOKEN` antes de ejecutarse. Ese token
+debe pertenecer a un usuario autenticado y autorizado en Firestore. Ejemplo:
 
 ```powershell
 $env:FIREBASE_ID_TOKEN = '<firebase-id-token>'
 node src/Script/syncSheets.js
 ```
+
+`scriptAsignaciones.js` obtiene un token OAuth temporal usando
+`GOOGLE_SERVICE_ACCOUNT_EMAIL` y `GOOGLE_PRIVATE_KEY`; no requiere
+`FIREBASE_ID_TOKEN`. La cuenta de servicio debe tener acceso de lectura y
+escritura a Firestore (por ejemplo, el rol `roles/datastore.user`) y acceso de
+lectura a la hoja de Google Sheets.
 
 El frontend no necesita cambios si ya envía el ID Token en las llamadas a la
 API y en las cargas directas a Storage. Debe continuar renovando el token con

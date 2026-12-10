@@ -9,7 +9,7 @@ const getToken = () => tokenStore.getStore() || process.env.FIREBASE_ID_TOKEN;
 
 const request = async (url, options = {}) => {
   const token = getToken();
-  if (!token) throw new Error('No hay Firebase ID Token disponible para Firestore REST');
+  if (!token) throw new Error('No hay token de acceso disponible para Firestore REST');
   const requestOptions = {
     ...options,
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(options.headers || {}) }

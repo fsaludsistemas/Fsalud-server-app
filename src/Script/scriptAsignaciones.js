@@ -2,7 +2,7 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import { GoogleSpreadsheet } from 'google-spreadsheet';
 import { JWT } from 'google-auth-library';
-import { collection, doc, getDocs, setDoc } from '../config/firestoreRest.js';
+import { collection, doc, getDocs, setDoc, withFirestoreToken } from '../config/firestoreRest.js';
 import { db } from '../config/firebase.js';
 import { createDocentePeriodo } from '../models/DocentePeriodoModel.js';
 import { createAsignacionesDocente } from '../models/AsignacionesModel.js';
@@ -21,7 +21,6 @@ const numberOf = (v) => { const n = Number.parseFloat(String(v ?? '').replace(',
 const hash = (data) => crypto.createHash('sha1').update(JSON.stringify(data)).digest('hex');
 
 async function main() {
-  if (!email || !privateKey || !spreadsheetId) throw new Error('Faltan credenciales o GOOGLE_ASIGNACIONES_SHEET_ID/GOOGLE_SHEET_ID.');
   const auth = new JWT({ email, key: privateKey, scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'] });
   const spreadsheet = new GoogleSpreadsheet(spreadsheetId, auth); await spreadsheet.loadInfo();
   const [profSnap, periodSnap] = await Promise.all([getDocs(collection(db, 'profesores')), getDocs(collection(db, 'periodos'))]);
@@ -51,7 +50,7 @@ async function main() {
         const rowPeriod = text(valueOf(row, 'Período')) || period;
         if (rowPeriod !== period) throw new Error(`Período de fila (${rowPeriod}) distinto al de la hoja (${period})`);
         const dp = createDocentePeriodo({ profesor_id: profesorId, periodo_id: period, tipo_vinculacion: text(valueOf(row, 'Vinculación')), dedicacion: text(valueOf(row, 'Dedicación')), cargo: text(valueOf(row, 'Cargo')), nivel: text(valueOf(row, 'Nivel')), estado: 'ACTIVO' });
-        await setDoc(doc(db, 'docente_periodos', dp.id), dp.data, { merge: true }); dpCount++;
+        await setDoc(doc(collection(db, 'docente_periodos'), dp.id), dp.data, { merge: true }); dpCount++;
         const assignmentFields = { profesor_id: profesorId, docente_periodo_id: dp.id, tipo_actividad: text(valueOf(row, 'Tipo de Actividad')), actividad: text(valueOf(row, 'Actividad')), nombre_actividad: text(valueOf(row, 'Nombre de actividad')) || undefined, detalle_actividad: text(valueOf(row, 'Detalle actividad')) || undefined, numero_horas: numberOf(valueOf(row, 'Número de horas')), categoria: text(valueOf(row, 'Categoría')) || undefined };
         const assignment = createAsignacionesDocente(assignmentFields);
         // No incluir createdAt/updatedAt en el hash: cambian en cada ejecución.
@@ -63,10 +62,23 @@ async function main() {
         const assignmentId = occurrence === 0
           ? hash({ period, cedula, ...assignmentFields })
           : hash({ period, cedula, occurrence, ...assignmentFields });
-        await setDoc(doc(db, 'asignaciones', assignmentId), assignment.data, { merge: true }); assignmentCount++;
+        await setDoc(doc(collection(db, 'asignaciones'), assignmentId), assignment.data, { merge: true }); assignmentCount++;
       } catch (error) { errors++; console.error(`Error en ${period}, cédula ${valueOf(row, 'cedula')}: ${error.message}`); }
     }
   }
   console.log(`Carga terminada. Docente-períodos: ${dpCount} | Asignaciones: ${assignmentCount} | Omitidos: ${skipped} | Errores: ${errors}`);
 }
-main().catch((error) => { console.error('Error fatal:', error); process.exitCode = 1; });
+
+async function run() {
+  if (!email || !privateKey || !spreadsheetId) throw new Error('Faltan credenciales o GOOGLE_ASIGNACIONES_SHEET_ID/GOOGLE_SHEET_ID.');
+  const firestoreAuth = new JWT({
+    email,
+    key: privateKey,
+    scopes: ['https://www.googleapis.com/auth/datastore']
+  });
+  const { token } = await firestoreAuth.getAccessToken();
+  if (!token) throw new Error('No se pudo obtener un token OAuth para Firestore.');
+  await withFirestoreToken(token, main);
+}
+
+run().catch((error) => { console.error('Error fatal:', error); process.exitCode = 1; });
